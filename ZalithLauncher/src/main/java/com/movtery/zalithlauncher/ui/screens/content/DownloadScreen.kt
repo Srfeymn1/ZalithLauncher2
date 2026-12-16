@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import com.movtery.zalithlauncher.ui.screens.content.download.ImportModpackButton
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -135,22 +136,35 @@ fun DownloadScreen(
         currentKey = backScreenViewModel.mainScreen.currentKey,
         useClassEquality = true
     ) { isVisible: Boolean ->
-        Row(modifier = Modifier.fillMaxSize()) {
-            TabMenu(
-                modifier = Modifier.fillMaxHeight(),
-                isVisible = isVisible,
-                backStack = key.backStack,
-                backScreenViewModel = backScreenViewModel,
-            )
+        Box(modifier = Modifier.fillMaxSize()) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                TabMenu(
+                    modifier = Modifier.fillMaxHeight(),
+                    isVisible = isVisible,
+                    backStack = key.backStack,
+                    backScreenViewModel = backScreenViewModel,
+                )
 
-            NavigationUI(
-                key = key,
-                backScreenViewModel = backScreenViewModel,
-                eventViewModel = eventViewModel,
-                modpackImportViewModel = modpackImportViewModel,
-                submitError = submitError,
-                modifier = Modifier.fillMaxHeight()
-            )
+                NavigationUI(
+                    key = key,
+                    backScreenViewModel = backScreenViewModel,
+                    eventViewModel = eventViewModel,
+                    modpackImportViewModel = modpackImportViewModel,
+                    submitError = submitError,
+                    modifier = Modifier.fillMaxHeight()
+                )
+            }
+
+            //Sağ altta içe aktarma tuşu, oyun sekmesinde gösterilmez
+            if (backScreenViewModel.downloadScreen.currentKey != backScreenViewModel.downloadGameScreen) {
+                ImportModpackButton(
+                    importViewModel = modpackImportViewModel,
+                    eventViewModel = eventViewModel,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(all = 16.dp)
+                )
+            }
         }
     }
 }

@@ -161,36 +161,7 @@ fun SearchModPackScreen(
                 }
             }
         },
-        swapToDownload = swapToDownload,
-        extraFilter = {
-            //新增导入整合包按钮
-            item {
-                BaseFilterLayout(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { role = Role.Button },
-                    onClick = {
-                        if (viewModel.importOperation == ModpackImportOperation.None) {
-                            //先警告用户关于整合包的兼容性问题
-                            modpackViewModel.selectOperation = SelectUriOperation.Warning
-                        }
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(all = 16.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MarqueeText(
-                            text = stringResource(R.string.import_modpack),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
-                }
-            }
-        }
+        swapToDownload = swapToDownload
     )
 }
 

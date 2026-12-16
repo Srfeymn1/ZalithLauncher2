@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.setting.enums
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import com.movtery.zalithlauncher.ui.theme.BlackGlowTheme
 import androidx.compose.runtime.key
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.LauncherSettings
@@ -43,6 +44,7 @@ enum class DarkMode(val textRes: Int) {
  */
 @Composable
 fun isLauncherInDarkTheme(): Boolean {
+    if (BlackGlowTheme.ENABLED) return true
     val value = LauncherSettings.launcherDarkMode.state
     return key(value) {
         when (value) {

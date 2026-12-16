@@ -1238,4 +1238,43 @@
     <string name="guide_joystick_events_lock_text4">Tetikleme etkinliklerini düzenlemek için düğmeye dokunun</string>
     <string name="guide_joystick_events_events_text1">Tetiklenebilen etkinlikler normal düğmelerle aynıdır, özgürlük çok yüksektir</string>
     <string name="guide_joystick_events_events_text2">Sadece oyunu kontrol etmek istiyorsanız “Tuş” bölümündeki gerçek tuş atamalarını düzenlemeniz yeterlidir</string>
+
+    <string name="nav_play">Oyna</string>
+
+    <string name="home_downloads">İndirmeler</string>
+    <string name="home_account">Hesap</string>
+    <string name="home_appearance">Görünüşler</string>
+
+    <string name="music_source_title">Müzik kaynağı</string>
+    <string name="music_source_own">Launcher oynatıcısı (telefondaki dosyalar)</string>
+    <string name="music_source_app">Başka müzik uygulamasını kontrol et (yakında)</string>
+    <string name="music_choose_folder">Müzik klasörü seç</string>
+    <string name="music_no_folder">Müzik klasörü seç</string>
+    <string name="music_no_tracks">Bu klasörde müzik bulunamadı</string>
+    <string name="music_previous">Önceki şarkı</string>
+    <string name="music_play">Oynat</string>
+    <string name="music_pause">Duraklat</string>
+    <string name="music_next">Sonraki şarkı</string>
+
+    <string name="game_menu_tab_game">Oyun</string>
+    <string name="game_menu_tab_display">Görüntü</string>
+    <string name="game_menu_tab_controls">Kontrol</string>
+    <string name="game_menu_tab_hud">HUD</string>
+    <string name="game_menu_tab_music">Müzik</string>
+    <string name="hud_show_keys">Basılan tuşları göster</string>
+    <string name="hud_show_fps">FPS\'i göster</string>
+    <string name="hud_show_character">Karakteri göster</string>
+    <string name="hud_show_ram">RAM kullanımı</string>
+    <string name="hud_edit">Düzenle</string>
+    <string name="hud_save">Kaydet</string>
+    <string name="hud_cancel">İptal</string>
+    <string name="hud_reset">Sıfırla</string>
+
+    <string name="nav_home">Ana menü</string>
+    <string name="download_addon_filters_menu">Filtreler</string>
+    <string name="download_game_select_version_hint">Bir sürüm seçin</string>
+    <string name="hud_desc_keys">W, A, S, D, Space ve fare tıklarını bastığın anda gösterir</string>
+    <string name="hud_desc_fps">Saniyedeki kare sayısını ekranın üstünde gösterir</string>
+    <string name="hud_desc_character">Karakterini önden gösterir ve hareketlerini canlandırır</string>
+    <string name="hud_desc_ram">Oyunun şu an kullandığı belleği gösterir</string>
 </resources>

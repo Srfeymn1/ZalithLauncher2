@@ -210,6 +210,7 @@ sealed interface SelectGameVersionHost {
 fun SelectGameVersionScreen(
     host: SelectGameVersionHost,
     eventViewModel: EventViewModel,
+    compact: Boolean = false,
     onVersionSelect: (MinecraftVersion) -> Unit = {}
 ) {
     val viewModel = viewModel(
@@ -230,6 +231,7 @@ fun SelectGameVersionScreen(
                 isVisible = isVisible,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
+                compact = compact,
                 onVersionSelect = onVersionSelect
             )
         }
@@ -244,6 +246,7 @@ fun SelectGameVersionScreen(
                 isVisible = isVisible,
                 viewModel = viewModel,
                 eventViewModel = eventViewModel,
+                compact = compact,
                 onVersionSelect = onVersionSelect
             )
         }
@@ -255,6 +258,7 @@ private fun SelectGameVersionContent(
     isVisible: Boolean,
     viewModel: VersionsViewModel,
     eventViewModel: EventViewModel,
+    compact: Boolean,
     onVersionSelect: (MinecraftVersion) -> Unit
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
@@ -320,6 +324,7 @@ private fun SelectGameVersionContent(
                         VersionList(
                             modifier = Modifier.weight(1f),
                             versions = state.versions,
+                            compact = compact,
                             onVersionSelect = onVersionSelect,
                             openLink = { url ->
                                 eventViewModel.sendEvent(EventViewModel.Event.OpenLink(url))
@@ -469,6 +474,7 @@ private fun VersionTypeItem(
 private fun VersionList(
     modifier: Modifier = Modifier,
     versions: List<MinecraftVersion>,
+    compact: Boolean = false,
     onVersionSelect: (MinecraftVersion) -> Unit,
     openLink: (url: String) -> Unit
 ) {
@@ -485,8 +491,9 @@ private fun VersionList(
             VersionItemLayout(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = if (compact) 3.dp else 6.dp),
                 version = version,
+                compact = compact,
                 onClick = {
                     onVersionSelect(version)
                 },
@@ -502,6 +509,7 @@ private fun VersionList(
 private fun VersionItemLayout(
     modifier: Modifier = Modifier,
     version: MinecraftVersion,
+    compact: Boolean = false,
     onClick: () -> Unit = {},
     onAccessWiki: (String) -> Unit = {},
     shape: Shape = MaterialTheme.shapes.large,
@@ -528,12 +536,12 @@ private fun VersionItemLayout(
             modifier = Modifier
                 .clip(shape = shape)
                 .backgroundGlass(blur, color, influencedByBackground)
-                .padding(all = 12.dp),
+                .padding(all = if (compact) 8.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             icon?.let { versionIcon ->
                 Image(
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(if (compact) 24.dp else 32.dp),
                     painter = versionIcon,
                     contentDescription = null
                 )
@@ -558,22 +566,25 @@ private fun VersionItemLayout(
                     )
                 }
 
-                summary?.let { text ->
+                //Küçük listede özet ve tarih satırları gizlenir
+                if (!compact) {
+                    summary?.let { text ->
+                        Text(
+                            modifier = Modifier.alpha(0.7f),
+                            text = text,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+
                     Text(
                         modifier = Modifier.alpha(0.7f),
-                        text = text,
+                        text = formatDate(
+                            input = version.version.releaseTime,
+                            pattern = stringResource(R.string.date_format)
+                        ),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
-
-                Text(
-                    modifier = Modifier.alpha(0.7f),
-                    text = formatDate(
-                        input = version.version.releaseTime,
-                        pattern = stringResource(R.string.date_format)
-                    ),
-                    style = MaterialTheme.typography.labelMedium
-                )
             }
 
             wikiUrl?.let { url ->

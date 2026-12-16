@@ -58,6 +58,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.movtery.zalithlauncher.ui.screens.game.hud.HudElement
+import com.movtery.zalithlauncher.ui.screens.game.hud.HudKeyState
+import com.movtery.zalithlauncher.ui.screens.game.hud.HudLayer
+import com.movtery.zalithlauncher.ui.screens.game.hud.HudSettings
 import com.movtery.inputmap.keycodes.ControlEventKeycode
 import com.movtery.inputmap.keycodes.LwjglGlfwKeycode
 import com.movtery.inputmap.keycodes.OPEN_CHAT
@@ -296,6 +300,7 @@ private class GameViewModel(
         val key = event.key
         when (event.type) {
             ClickEvent.Type.Key -> {
+                HudKeyState.set(key, pressed)
                 lwjglEvent(
                     eventKey = key,
                     isMouse = key.startsWith("GLFW_MOUSE_", false),
@@ -397,6 +402,7 @@ private class GameViewModel(
      * 清除所有游戏状态
      */
     fun clearState() {
+        HudKeyState.clear()
         mouseScrollUpEvent.cancel()
         mouseScrollDownEvent.cancel()
         gameTextSender.cancel()
@@ -682,7 +688,11 @@ fun GameScreen(
                 observedLayout = viewModel.observableLayout,
                 eventHandler = viewModel.eventHandler,
                 checkOccupiedPointers = { viewModel.occupiedPointers.contains(it) },
-                opacity = { (controlsOpacity.toFloat() / 100f).coerceIn(0f, 1f) },
+                //Launcher menüsü açıkken ekrandaki dokunmatik tuşlar gizlenir, menü kapanınca geri gelir
+                opacity = {
+                    if (viewModel.gameMenuState == MenuState.SHOW) 0f
+                    else (controlsOpacity.toFloat() / 100f).coerceIn(0f, 1f)
+                },
                 markPointerAsMoveOnly = { viewModel.moveOnlyPointers.add(it) },
                 onOccupiedPointer = { viewModel.occupiedPointers.add(it) },
                 onReleasePointer = { viewModel.occupiedPointers.remove(it) },
@@ -757,6 +767,11 @@ fun GameScreen(
             onClose = onInfoBoxClose
         )
 
+        //HUD: basılan tuşlar, FPS, karakter, RAM, müzik noktası
+        if (!viewModel.isEditingLayout) {
+            HudLayer(fps = viewModel.gameFps)
+        }
+
         LogBox(
             enableLog = !viewModel.isEditingLayout && logState.value,
             onClose = {
@@ -792,6 +807,11 @@ fun GameScreen(
             },
             onShowToast = { text, duration ->
                 eventViewModel.sendToast(text, duration)
+            },
+            onHudEdit = { element ->
+                //Düzenleme başlarken menü kapanır, üstte Kaydet/İptal/Sıfırla çıkar
+                viewModel.gameMenuState = MenuState.HIDE
+                HudSettings.startEdit(element)
             }
         )
 
@@ -829,16 +849,16 @@ fun GameScreen(
                 )
             }
         } else {
-            if (GameUiSettings.showMenuBall.state) {
-                //在这里根据设置决定是否启用帧率捕获协程
-                val showFps = GameUiSettings.showFPS.state
-                DisposableEffect(showFps) {
-                    if (showFps) viewModel.startFpsCapture()
-                    onDispose {
-                        viewModel.stopFpsCapture()
-                    }
+            //FPS yalnızca bağımsız HUD göstergesi açıkken yakalanır (menü topunda artık FPS/RAM gösterilmez)
+            val hudFps = HudSettings.isEnabled(HudElement.FPS) || HudSettings.editing == HudElement.FPS
+            DisposableEffect(hudFps) {
+                if (hudFps) viewModel.startFpsCapture()
+                onDispose {
+                    viewModel.stopFpsCapture()
                 }
+            }
 
+            if (GameUiSettings.showMenuBall.state) {
                 DraggableGameBall(
                     position = GameUiSettings.menuBallPos.state,
                     onPositionChanged = {
@@ -847,12 +867,12 @@ fun GameScreen(
                     onSavePos = {
                         GameUiSettings.menuBallPos.save()
                     },
-                    gameFps = { if (showFps) viewModel.gameFps else null },
+                    gameFps = { null },
                     fpsDisplayMode = GameUiSettings.fpsDisplayMode.state,
                     fpsHistory = { viewModel.fpsHistory },
                     fpsMax = { viewModel.fpsMax },
                     fpsMin = { viewModel.fpsMin },
-                    showMemory = GameUiSettings.showMemory.state,
+                    showMemory = false,
                     opened = viewModel.gameMenuState == MenuState.SHOW,
                     alpha = GameUiSettings.menuBallOpacity.state / 100f,
                     onClick = {
@@ -877,6 +897,8 @@ fun GameScreen(
                                     viewModel.exitControlEditor()
                                 }
                             )
+                        } else if (HudSettings.editing != null) {
+                            HudSettings.cancelEdit()
                         } else if (!GameUiSettings.showMenuBall.getValue()) {
                             viewModel.switchMenu()
                         } else {
@@ -1059,26 +1081,32 @@ private fun MouseControlLayout(
             onTap = { position ->
                 val gamePosition = displayLayoutState.current.mapToGame(position)
                 CallbackBridge.putMouseEventWithCoords(LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT.toInt(), gamePosition.x, gamePosition.y)
+                HudKeyState.pulse(ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT)
             },
             onCapturedTap = {
                 if (ControlSettings.gestureControl.flow.value) {
                     CallbackBridge.putMouseEvent(capturedTapMouseAction)
+                    HudKeyState.pulseMouse(capturedTapMouseAction)
                 }
             },
             onLongPress = {
                 CallbackBridge.putMouseEvent(LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT.toInt(), true)
+                HudKeyState.set(ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT, true)
             },
             onLongPressEnd = {
                 CallbackBridge.putMouseEvent(LwjglGlfwKeycode.GLFW_MOUSE_BUTTON_LEFT.toInt(), false)
+                HudKeyState.set(ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT, false)
             },
             onCapturedLongPress = {
                 if (ControlSettings.gestureControl.flow.value) {
                     CallbackBridge.putMouseEvent(capturedLongPressMouseAction, true)
+                    HudKeyState.setMouse(capturedLongPressMouseAction, true)
                 }
             },
             onCapturedLongPressEnd = {
                 if (ControlSettings.gestureControl.flow.value) {
                     CallbackBridge.putMouseEvent(capturedLongPressMouseAction, false)
+                    HudKeyState.setMouse(capturedLongPressMouseAction, false)
                 }
             },
             onPointerMove = { pos ->
@@ -1097,6 +1125,7 @@ private fun MouseControlLayout(
             onMouseButton = { button, pressed ->
                 val code = LWJGLCharSender.getMouseButton(button) ?: return@SwitchableMouseLayout
                 CallbackBridge.sendMouseButton(code.toInt(), pressed)
+                HudKeyState.setMouse(code.toInt(), pressed)
             },
             isMoveOnlyPointer = isMoveOnlyPointer,
             onOccupiedPointer = onOccupiedPointer,

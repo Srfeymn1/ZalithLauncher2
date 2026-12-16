@@ -617,7 +617,7 @@ fun ZalithLauncherTheme(
 
     val context = LocalContext.current
 
-    val targetColorScheme = remember(darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle) {
+    val configuredColorScheme = remember(darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle) {
         when {
             dynamicColor && colorTheme == ColorThemeType.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -654,6 +654,9 @@ fun ZalithLauncherTheme(
             }
         }
     }
+
+    //Siyah/parlak beyaz tema etkinse ayarlardaki renk temaları yerine o kullanılır
+    val targetColorScheme = if (BlackGlowTheme.ENABLED) BlackGlowColorScheme else configuredColorScheme
 
     var currentDarkTheme by remember { mutableStateOf(darkTheme) }
     var currentDisplayScheme by remember { mutableStateOf(targetColorScheme) }

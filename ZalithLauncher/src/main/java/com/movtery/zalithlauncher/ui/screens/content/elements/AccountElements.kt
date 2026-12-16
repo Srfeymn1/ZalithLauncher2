@@ -309,6 +309,7 @@ fun AccountItem(
     enabled: Boolean = true,
     refreshKey: Any? = null,
     onSelected: (Account) -> Unit = {},
+    showWardrobe: Boolean = true,
     openChangeSkinDialog: () -> Unit = {},
     onRefreshClick: () -> Unit = {},
     onCopyUUID: () -> Unit = {},
@@ -390,20 +391,22 @@ fun AccountItem(
                         onDismissRequest = { menuExpanded = false },
                         shape = MaterialTheme.shapes.large,
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.account_wardrobe)) },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_checkroom),
-                                    contentDescription = null
-                                )
-                            },
-                            enabled = account.isSkinChangeAllowed(),
-                            onClick = {
-                                menuExpanded = false
-                                openChangeSkinDialog()
-                            }
-                        )
+                        if (showWardrobe) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.account_wardrobe)) },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_checkroom),
+                                        contentDescription = null
+                                    )
+                                },
+                                enabled = account.isSkinChangeAllowed(),
+                                onClick = {
+                                    menuExpanded = false
+                                    openChangeSkinDialog()
+                                }
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.account_local_uuid_copy)) },
                             leadingIcon = {
@@ -485,21 +488,21 @@ fun LoginMenuDialog(
                                 .padding(start = 12.dp, end = 6.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            //微软登录
-                            LoginItem(
-                                modifier = Modifier.fillMaxWidth(),
-                                title = stringResource(R.string.account_type_microsoft),
-                                onClick = {
-                                    onMicrosoftLogin()
-                                    onDismissRequest()
-                                }
-                            )
                             //离线登录
                             LoginItem(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = stringResource(R.string.account_type_local),
                                 onClick = {
                                     onLocalLogin()
+                                    onDismissRequest()
+                                }
+                            )
+                            //微软登录
+                            LoginItem(
+                                modifier = Modifier.fillMaxWidth(),
+                                title = stringResource(R.string.account_type_microsoft),
+                                onClick = {
+                                    onMicrosoftLogin()
                                     onDismissRequest()
                                 }
                             )

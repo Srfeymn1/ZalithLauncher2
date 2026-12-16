@@ -95,6 +95,8 @@ import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.AccountManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.DownloadScreen
 import com.movtery.zalithlauncher.ui.screens.content.FileSelectorScreen
+import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu
 import com.movtery.zalithlauncher.ui.screens.content.LauncherScreen
 import com.movtery.zalithlauncher.ui.screens.content.LicenseScreen
 import com.movtery.zalithlauncher.ui.screens.content.LogViewScreen
@@ -123,6 +125,8 @@ import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ModifyVersionViewModel
 import com.movtery.zalithlauncher.viewmodel.ModpackImportViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
+import com.movtery.zalithlauncher.ui.components.GlowBottomBar
+import com.movtery.zalithlauncher.ui.screens.content.HomeScreen
 import com.movtery.zalithlauncher.viewmodel.sendKeepScreen
 import com.movtery.zalithlauncher.viewmodel.sendToast
 
@@ -155,6 +159,7 @@ fun MainScreen(
         screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
     }
 
+    val backDispatcherOwner = LocalOnBackPressedDispatcherOwner.current
     val mainScreenKey = screenBackStackModel.mainScreen.currentKey
     val inLauncherScreen = mainScreenKey == null || mainScreenKey is NormalNavKey.LauncherMain
 
@@ -174,43 +179,29 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            TopBar(
+            //Eski TopBar menüsü yerine yeni sade üst şerit (geri + görev göstergesi)
+            ShellTopStrip(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp),
-                mainScreenKey = mainScreenKey,
                 inLauncherScreen = inLauncherScreen,
-                taskRunning = taskRunning,
+                hasRunningTasks = false,
                 isTasksExpanded = isTaskMenuExpanded,
-                contentColor = onBackgroundColor(),
-                onScreenBack = {
-                    screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+                onBack = {
+                    val dispatcher = backDispatcherOwner?.onBackPressedDispatcher
+                    if (dispatcher != null) {
+                        dispatcher.onBackPressed()
+                    } else {
+                        screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+                    }
                 },
-                toMainScreen = toMainScreen,
-                toSettingsScreen = {
+                onHome = toMainScreen,
+                onToggleTasks = { changeTasksExpandedState() },
+                onSettings = {
                     screenBackStackModel.mainScreen.removeAndNavigateTo(
                         removes = screenBackStackModel.clearBeforeNavKeys,
                         screenKey = screenBackStackModel.settingsScreen
                     )
-                },
-                toDownloadScreen = {
-                    screenBackStackModel.navigateToDownload()
-                },
-                toMultiplayerScreen = {
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = screenBackStackModel.clearBeforeNavKeys,
-                        screenKey = NormalNavKey.Multiplayer
-                    )
-                },
-                openFileManager = {
-                    eventViewModel.sendEvent(
-                        EventViewModel.Event.OpenFileManager(
-                            rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-                        )
-                    )
-                },
-                changeExpandedState = {
-                    changeTasksExpandedState()
                 },
             )
 
@@ -230,19 +221,47 @@ fun MainScreen(
                         submitError = submitError
                     )
                 }
+            }
 
-                TaskMenu(
-                    isExpanded = isTaskMenuExpanded,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.3f)
-                        .align(Alignment.CenterStart)
-                        .padding(all = 6.dp)
-                ) {
-                    changeTasksExpandedState()
-                }
+            //Yeni alt gezinme çubuğu: Sürümler | OYNA | Sürüm ayarları
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                GlowBottomBar(
+                    onVersions = {
+                        screenBackStackModel.mainScreen.removeAndNavigateTo(
+                            removes = screenBackStackModel.clearBeforeNavKeys + NestedNavKey.VersionSettings::class,
+                            screenKey = NormalNavKey.VersionsManager
+                        )
+                    },
+                    onPlay = {
+                        eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(null))
+                    },
+                    onVersionSettings = {
+                        val version = VersionsManager.currentVersion.value
+                        if (version != null) {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NestedNavKey.VersionSettings(version),
+                                useClassEquality = true
+                            )
+                        } else {
+                            eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.VersionsManager
+                            )
+                        }
+                    },
+                )
             }
         }
+
+        //İndirme/kurulum sırasında tüm ekranı kaplayan, kapatılamayan yuvarlak yükleme ekranı
+        TaskProgressOverlay(modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -528,30 +547,27 @@ private fun NavigationUI(
             popTransitionSpec = rememberTransitionSpec(),
             entryProvider = entryProvider {
                 entry<NormalNavKey.LauncherMain> {
-                    LauncherScreen(
+                    //Eski LauncherScreen dosyada duruyor, ancak yeni sade ana ekran kullanılıyor
+                    HomeScreen(
                         backStackViewModel = screenBackStackModel,
-                        navigateToVersions = navigateToVersions,
-                        onLaunchGame = { version ->
-                            eventViewModel.sendEvent(
-                                EventViewModel.Event.Launch.Game(version)
+                        onOpenDownloads = {
+                            screenBackStackModel.navigateToDownload()
+                        },
+                        onOpenAccount = {
+                            //Hesap yoksa doğrudan giriş menüsünü aç
+                            val menu = if (AccountsManager.accountsFlow.value.isEmpty()) {
+                                FirstLoginMenu.NORMAL
+                            } else {
+                                FirstLoginMenu.NONE
+                            }
+                            screenBackStackModel.mainScreen.navigateTo(
+                                screenKey = NormalNavKey.AccountManager(menu)
                             )
                         },
-                        onQuickPlayServer = { version, address ->
-                            val target = (version ?: VersionsManager.currentVersion.value)?.takeIf { it.isValid() }
-                            if (target != null) {
-                                eventViewModel.sendEvent(
-                                    EventViewModel.Event.Launch.PlayServer(target, address)
-                                )
-                            } else {
-                                eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
-                                screenBackStackModel.mainScreen.navigateTo(NormalNavKey.VersionsManager)
-                            }
-                        },
-                        onOpenLink = {
-                            eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it))
-                        },
-                        startGuideOnce = { keys ->
-                            eventViewModel.sendStartGuideOnce(keys)
+                        onOpenAppearance = {
+                            screenBackStackModel.mainScreen.navigateTo(
+                                screenKey = NormalNavKey.AccountManager(FirstLoginMenu.SKIN)
+                            )
                         }
                     )
                 }

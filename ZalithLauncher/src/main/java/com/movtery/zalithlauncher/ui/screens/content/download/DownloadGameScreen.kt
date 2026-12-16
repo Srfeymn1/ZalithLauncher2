@@ -18,6 +18,12 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.remember
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -213,76 +219,82 @@ fun DownloadGameScreen(
         }
     )
 
-    if (backStack.isNotEmpty()) {
-        NestedNavDisplay(
-            ownerKey = key,
-            backStack = backStack,
-            modifier = Modifier.fillMaxSize(),
-            onBack = {
-                onBack(backStack)
-            },
-            extraDecorators = listOf(
-                rememberViewModelStoreNavEntryDecorator()
-            ),
-            transitionSpec = rememberTransitionSpec(),
-            popTransitionSpec = rememberTransitionSpec(),
-            entryProvider = entryProvider {
-                entry<NormalNavKey.DownloadGame.SelectGameVersion> {
-                    SelectGameVersionScreen(
-                        host = SelectGameVersionHost.Download(
-                            mainScreenKey = mainScreenKey,
-                            downloadScreenKey = downloadScreenKey,
-                            downloadGameScreenKey = downloadGameScreenKey
-                        ),
-                        eventViewModel = eventViewModel,
-                    ) { version ->
-                        backStack.navigateTo(
-                            NormalNavKey.DownloadGame.Addons(
-                                gameVersion = version.version.id,
-                                type = version.type,
+    //Bölünmüş görünüm: solda küçük sürüm listesi, sağda seçilen sürümün yükleyici seçenekleri (Fabric, OptiFine vb.)
+    var selectedAddons by remember { mutableStateOf<NormalNavKey.DownloadGame.Addons?>(null) }
+    Row(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) {
+            SelectGameVersionScreen(
+                host = SelectGameVersionHost.Download(
+                    mainScreenKey = mainScreenKey,
+                    downloadScreenKey = downloadScreenKey,
+                    downloadGameScreenKey = NormalNavKey.DownloadGame.SelectGameVersion
+                ),
+                eventViewModel = eventViewModel,
+                compact = true,
+            ) { version ->
+                selectedAddons = NormalNavKey.DownloadGame.Addons(
+                    gameVersion = version.version.id,
+                    type = version.type,
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) {
+            val addonsKey = selectedAddons
+            if (addonsKey != null) {
+                DownloadGameWithAddonScreen(
+                    mainScreenKey = mainScreenKey,
+                    downloadScreenKey = downloadScreenKey,
+                    downloadGameScreenKey = addonsKey,
+                    key = addonsKey,
+                    refreshErrorCheck = viewModel.versionNameErrorCheck
+                ) { info ->
+                    if (viewModel.installOperation !is GameInstallOperation.None) {
+                        //不是待安装状态，拒绝此次安装
+                        return@DownloadGameWithAddonScreen
+                    }
+                    if (!NotificationManager.checkNotificationEnabled(context)) {
+                        //警告通知权限
+                        viewModel.installOperation = GameInstallOperation.WarningForNotification(info)
+                    } else {
+                        if (isUsingMobileData(context)) {
+                            //警告正在使用流量
+                            viewModel.installOperation = GameInstallOperation.WarningForMobileData(info)
+                        } else {
+                            viewModel.install(
+                                context = context,
+                                info = info,
+                                onStart = {
+                                    eventViewModel.sendKeepScreen(true)
+                                },
+                                onStop = {
+                                    eventViewModel.sendKeepScreen(false)
+                                }
                             )
-                        )
+                        }
                     }
                 }
-                entry<NormalNavKey.DownloadGame.Addons> { key ->
-                    val context = LocalContext.current
-                    DownloadGameWithAddonScreen(
-                        mainScreenKey = mainScreenKey,
-                        downloadScreenKey = downloadScreenKey,
-                        downloadGameScreenKey = downloadGameScreenKey,
-                        key = key,
-                        refreshErrorCheck = viewModel.versionNameErrorCheck
-                    ) { info ->
-                        if (viewModel.installOperation !is GameInstallOperation.None) {
-                            //不是待安装状态，拒绝此次安装
-                            return@DownloadGameWithAddonScreen
-                        }
-                        if (!NotificationManager.checkNotificationEnabled(context)) {
-                            //警告通知权限
-                            viewModel.installOperation = GameInstallOperation.WarningForNotification(info)
-                        } else {
-                            if (isUsingMobileData(context)) {
-                                //警告正在使用流量
-                                viewModel.installOperation = GameInstallOperation.WarningForMobileData(info)
-                            } else {
-                                viewModel.install(
-                                    context = context,
-                                    info = info,
-                                    onStart = {
-                                        eventViewModel.sendKeepScreen(true)
-                                    },
-                                    onStop = {
-                                        eventViewModel.sendKeepScreen(false)
-                                    }
-                                )
-                            }
-                        }
-                    }
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.download_game_select_version_hint),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White.copy(alpha = 0.6f)
+                    )
                 }
             }
-        )
-    } else {
-        Box(Modifier.fillMaxSize())
+        }
     }
 }
 
