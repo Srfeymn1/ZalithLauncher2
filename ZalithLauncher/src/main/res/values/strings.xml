@@ -3246,4 +3246,77 @@
     <string name="note_weaver_room_size">Room size</string>
     <!-- Parameter slider in the NoteWeaver reverb effect -->
     <string name="note_weaver_damping">Damping</string>
+
+    <!-- Label of the center play button in the bottom navigation bar of the main screen -->
+    <string name="nav_play">Play</string>
+
+    <!-- Label of the downloads card on the main screen -->
+    <string name="home_downloads">Downloads</string>
+    <!-- Label of the account card on the main screen -->
+    <string name="home_account">Account</string>
+    <!-- Label of the card on the main screen that opens skin and cape selection -->
+    <string name="home_appearance">Appearance</string>
+
+    <!-- Title of the dialog for choosing where the launcher music comes from -->
+    <string name="music_source_title">Music source</string>
+    <!-- Music source option where the launcher plays audio files from a chosen folder -->
+    <string name="music_source_own">Launcher player (files on this phone)</string>
+    <!-- Music source option that is not available yet, controlling another music app -->
+    <string name="music_source_app">Control another music app (coming soon)</string>
+    <!-- Button for choosing the folder that contains music files -->
+    <string name="music_choose_folder">Choose music folder</string>
+    <!-- Text on the music strip when no music folder has been chosen yet -->
+    <string name="music_no_folder">Choose a music folder</string>
+    <!-- Text on the music strip when the chosen folder contains no playable audio -->
+    <string name="music_no_tracks">No music found in this folder</string>
+    <!-- Accessibility label of the previous track button -->
+    <string name="music_previous">Previous track</string>
+    <!-- Accessibility label of the play button -->
+    <string name="music_play">Play</string>
+    <!-- Accessibility label of the pause button -->
+    <string name="music_pause">Pause</string>
+    <!-- Accessibility label of the next track button -->
+    <string name="music_next">Next track</string>
+
+    <!-- Tab title of the in-game menu that holds general game actions -->
+    <string name="game_menu_tab_game">Game</string>
+    <!-- Tab title of the in-game menu that holds display and resolution settings -->
+    <string name="game_menu_tab_display">Display</string>
+    <!-- Tab title of the in-game menu that holds all control settings -->
+    <string name="game_menu_tab_controls">Controls</string>
+    <!-- Tab title of the in-game menu that holds the on-screen HUD settings -->
+    <string name="game_menu_tab_hud">HUD</string>
+    <!-- Tab title of the in-game menu that holds the music player -->
+    <string name="game_menu_tab_music">Music</string>
+    <!-- Switch title for showing the pressed keys on screen -->
+    <string name="hud_show_keys">Show pressed keys</string>
+    <!-- Switch title for showing the FPS counter on screen -->
+    <string name="hud_show_fps">Show FPS</string>
+    <!-- Switch title for showing the player character on screen -->
+    <string name="hud_show_character">Show character</string>
+    <!-- Switch title for showing the memory usage of the game on screen -->
+    <string name="hud_show_ram">RAM usage</string>
+    <!-- Button that starts moving a HUD element to another place on screen -->
+    <string name="hud_edit">Edit</string>
+    <!-- Button that saves the new place of a HUD element -->
+    <string name="hud_save">Save</string>
+    <!-- Button that cancels moving a HUD element -->
+    <string name="hud_cancel">Cancel</string>
+    <!-- Button that puts a HUD element back to its default place -->
+    <string name="hud_reset">Reset</string>
+
+    <!-- Accessibility label of the home button next to the back button that returns to the main menu -->
+    <string name="nav_home">Home</string>
+    <!-- Accessibility label of the filter button next to the search bar in the downloads screens -->
+    <string name="download_addon_filters_menu">Filters</string>
+    <!-- Hint shown on the right side of the game download screen until a version is selected -->
+    <string name="download_game_select_version_hint">Select a version</string>
+    <!-- Short description under the pressed keys HUD setting -->
+    <string name="hud_desc_keys">Shows W, A, S, D, Space and the mouse clicks while you press them</string>
+    <!-- Short description under the FPS HUD setting -->
+    <string name="hud_desc_fps">Shows the frames per second at the top of the screen</string>
+    <!-- Short description under the character HUD setting -->
+    <string name="hud_desc_character">Shows your character from the front and animates its movements</string>
+    <!-- Short description under the RAM usage HUD setting -->
+    <string name="hud_desc_ram">Shows how much memory the game uses right now</string>
 </resources>

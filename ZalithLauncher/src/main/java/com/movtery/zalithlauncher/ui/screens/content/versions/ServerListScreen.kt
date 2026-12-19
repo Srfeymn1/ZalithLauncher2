@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
@@ -597,7 +598,7 @@ fun ServerListScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                LoadingIndicator()
+                                LoadingBalls()
                             }
                         }
                     }
@@ -895,7 +896,7 @@ private fun ServerItem(
 
                     when (ot) {
                         is ServerData.Operation.Loading -> {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            LoadingBalls(modifier = Modifier.fillMaxWidth())
                         }
 
                         is ServerData.Operation.Loaded -> {

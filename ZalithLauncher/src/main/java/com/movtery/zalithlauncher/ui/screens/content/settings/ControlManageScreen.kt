@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
@@ -461,7 +462,7 @@ private fun ControlLayoutList(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                LoadingIndicator()
+                LoadingBalls()
             }
         } else {
             ControlListHeader(
@@ -686,7 +687,7 @@ private fun ControlLayoutInfo(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                LoadingIndicator()
+                LoadingBalls()
             }
         } else if (data == null) {
             Box(

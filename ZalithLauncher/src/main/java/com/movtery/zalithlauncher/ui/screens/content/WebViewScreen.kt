@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
@@ -104,11 +105,9 @@ fun WebViewScreen(
                 AnimatedVisibility(
                     visible = isWebLoading
                 ) {
-                    LinearProgressIndicator(
-                        modifier = Modifier
+                    LoadingBalls(modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                    )
+                            .padding(horizontal = 12.dp))
                 }
 
                 //网址，可供用户复制

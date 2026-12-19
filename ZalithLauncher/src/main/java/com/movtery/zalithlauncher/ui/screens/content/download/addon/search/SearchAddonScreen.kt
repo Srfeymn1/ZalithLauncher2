@@ -18,6 +18,27 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.search
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.components.GlowIconButton
+import com.movtery.zalithlauncher.ui.screens.main.ShellSearchField
+import com.movtery.zalithlauncher.ui.screens.main.ShellTopBar
+import com.movtery.zalithlauncher.ui.theme.BlackGlowTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -299,12 +320,40 @@ fun SearchAddonScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(screenKey, currentKey, false)
     ) { isVisible ->
-        Row {
+        //Üst şeride arama çubuğu ve filtre tuşu yerleştirilir (geri/ev tuşlarının yanına)
+        var showFilter by remember { mutableStateOf(false) }
+        val topBarOwner = remember { Any() }
+        val searchHint = stringResource(R.string.download_addon_filter_search_name)
+        if (isVisible) {
+            DisposableEffect(topBarOwner) {
+                ShellTopBar.show(topBarOwner) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ShellSearchField(
+                            modifier = Modifier.weight(1f),
+                            value = viewModel.searchFilter.searchName,
+                            onValueChange = { viewModel.updateNameFilter(it) },
+                            onSearch = { viewModel.resetSearch() },
+                            placeholder = searchHint
+                        )
+                        GlowIconButton(
+                            painter = painterResource(R.drawable.ic_filter_alt_outlined),
+                            contentDescription = stringResource(R.string.download_addon_filters_menu),
+                            onClick = { showFilter = true }
+                        )
+                    }
+                }
+                onDispose { ShellTopBar.hide(topBarOwner) }
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
             val resultCtx = rememberAnimatedContext(isVisible = isVisible)
             ResultListLayout(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(7f)
+                    .fillMaxSize()
                     .animated(resultCtx),
                 classes = platformClasses,
                 searchState = viewModel.searchResult,
@@ -360,61 +409,77 @@ fun SearchAddonScreen(
                     )
                 }
             )
+        }
 
-            val filterCtx = rememberAnimatedContext(isVisible = isVisible)
-            val searchedMcMods by viewModel.searchedMcMods.collectAsStateWithLifecycle()
-            val searchedVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
-            SearchFilter(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(3f)
-                    .animated(filterCtx, from = AnimatedDirection.Right),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp),
-                enablePlatform = enablePlatform,
-                searchPlatform = viewModel.searchPlatform,
-                onPlatformChange = {
-                    viewModel.searchPlatform = it
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
+        //Filtre menüsü: hedef platform, oyun sürümü, sıralama, kategori vb.
+        if (showFilter) {
+            Dialog(
+                onDismissRequest = { showFilter = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                val filterShape = RoundedCornerShape(20.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.6f)
+                        .widthIn(max = 440.dp)
+                        .fillMaxHeight(0.9f)
+                        .clip(filterShape)
+                        .background(Color(0xFF0D0D0D))
+                        .border(1.dp, BlackGlowTheme.EdgeColor, filterShape)
+                ) {
+                    val searchedMcMods by viewModel.searchedMcMods.collectAsStateWithLifecycle()
+                    val searchedVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
+                    SearchFilter(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(all = 16.dp),
+                        showSearchName = false,
+                        enablePlatform = enablePlatform,
+                        searchPlatform = viewModel.searchPlatform,
+                        onPlatformChange = {
+                            viewModel.searchPlatform = it
+                            viewModel.researchWithFilter(
+                                viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
+                            )
+                            onPlatformChange(it)
+                        },
+                        searchName = viewModel.searchFilter.searchName,
+                        onSearchNameChange = {
+                            viewModel.updateNameFilter(it)
+                        },
+                        onSearch = {
+                            viewModel.resetSearch()
+                        },
+                        searchedMcMods = searchedMcMods,
+                        searchedVersions = searchedVersions,
+                        gameVersion = viewModel.searchFilter.gameVersion,
+                        onGameVersionChange = {
+                            viewModel.updateVersionFilter(it)
+                        },
+                        sortField = viewModel.searchFilter.sortField,
+                        onSortFieldChange = {
+                            viewModel.researchWithFilter(
+                                viewModel.searchFilter.copy(sortField = it)
+                            )
+                        },
+                        allCategories = categories,
+                        categories = viewModel.searchFilter.categories,
+                        onCategoryChanged = { categories ->
+                            viewModel.researchWithFilter(
+                                viewModel.searchFilter.copy(categories = categories)
+                            )
+                        },
+                        enableModLoader = enableModLoader,
+                        modloaders = modloaders,
+                        modloader = viewModel.searchFilter.modloader,
+                        onModLoaderChange = {
+                            viewModel.researchWithFilter(
+                                viewModel.searchFilter.copy(modloader = it)
+                            )
+                        },
+                        extraFilter = extraFilter
                     )
-                    onPlatformChange(it)
-                },
-                searchName = viewModel.searchFilter.searchName,
-                onSearchNameChange = {
-                    viewModel.updateNameFilter(it)
-                },
-                onSearch = {
-                    viewModel.resetSearch()
-                },
-                searchedMcMods = searchedMcMods,
-                searchedVersions = searchedVersions,
-                gameVersion = viewModel.searchFilter.gameVersion,
-                onGameVersionChange = {
-                    viewModel.updateVersionFilter(it)
-                },
-                sortField = viewModel.searchFilter.sortField,
-                onSortFieldChange = {
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(sortField = it)
-                    )
-                },
-                allCategories = categories,
-                categories = viewModel.searchFilter.categories,
-                onCategoryChanged = { categories ->
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(categories = categories)
-                    )
-                },
-                enableModLoader = enableModLoader,
-                modloaders = modloaders,
-                modloader = viewModel.searchFilter.modloader,
-                onModLoaderChange = {
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(modloader = it)
-                    )
-                },
-                extraFilter = extraFilter
-            )
+                }
+            }
         }
     }
 }

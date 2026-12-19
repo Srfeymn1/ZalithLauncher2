@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
@@ -402,7 +403,7 @@ fun SavesManagerScreen(
                                 Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                LoadingIndicator()
+                                LoadingBalls()
                             }
                         }
                     }

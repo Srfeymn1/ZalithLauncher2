@@ -119,6 +119,7 @@ fun SearchFilter(
     onPlatformChange: (Platform) -> Unit = {},
     searchName: String,
     onSearchNameChange: (String) -> Unit = {},
+    showSearchName: Boolean = true,
     onSearch: () -> Unit,
     searchedMcMods: List<AddonProjectInfo>,
     searchedVersions: List<String>,
@@ -140,34 +141,37 @@ fun SearchFilter(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            SuggestionsText(
-                value = searchName,
-                onValueChange = onSearchNameChange,
-                label = stringResource(R.string.download_addon_filter_search_name),
-                onSearch = onSearch,
-                suggestions = searchedMcMods,
-                suggestionLabel = { item ->
-                    Text(
-                        item.mainName(),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    //英文名/次要名称
-                    if (item.subName().isNotBlank()) {
+        //Arama adı artık üst şeritteki arama çubuğunda; burada yalnızca istenirse gösterilir
+        if (showSearchName) {
+            item {
+                SuggestionsText(
+                    value = searchName,
+                    onValueChange = onSearchNameChange,
+                    label = stringResource(R.string.download_addon_filter_search_name),
+                    onSearch = onSearch,
+                    suggestions = searchedMcMods,
+                    suggestionLabel = { item ->
                         Text(
-                            modifier = Modifier.alpha(0.7f),
-                            text = item.subName(),
-                            style = MaterialTheme.typography.labelSmall
+                            item.mainName(),
+                            style = MaterialTheme.typography.labelMedium
                         )
+                        //英文名/次要名称
+                        if (item.subName().isNotBlank()) {
+                            Text(
+                                modifier = Modifier.alpha(0.7f),
+                                text = item.subName(),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    },
+                    onSuggestionClick = { item ->
+                        onSearchNameChange(
+                            item.subName().ifEmpty { item.abbrName() }
+                        )
+                        onSearch()
                     }
-                },
-                onSuggestionClick = { item ->
-                    onSearchNameChange(
-                        item.subName().ifEmpty { item.abbrName() }
-                    )
-                    onSearch()
-                }
-            )
+                )
+            }
         }
 
         item {

@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.filemanager.ui
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -568,9 +569,7 @@ fun FmEditorScreen(
                 text = stringResource(R.string.generic_saving),
                 style = MaterialTheme.typography.titleMedium
             )
-            LinearWavyProgressIndicator(
-                modifier = Modifier.fillMaxWidth()
-            )
+            LoadingBalls(modifier = Modifier.fillMaxWidth())
             FilledTonalButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { vm.editorCancelSave() }

@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions.export
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -172,10 +173,7 @@ private fun FileSelectorList(
                     )
 
                     if (isRefreshingFiles) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
+                        LoadingBalls(modifier = Modifier.size(16.dp))
                     }
                 }
             }

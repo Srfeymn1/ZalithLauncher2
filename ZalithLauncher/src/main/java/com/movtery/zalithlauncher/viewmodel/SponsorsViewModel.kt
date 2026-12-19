@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.viewmodel
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -385,7 +386,7 @@ fun SponsorsDialog(
                             when (val operation = data) {
                                 is DataOperation.Loading -> {
                                     OperationStatusLayout {
-                                        CircularProgressIndicator()
+                                        LoadingBalls()
                                     }
                                 }
                                 is DataOperation.Empty,

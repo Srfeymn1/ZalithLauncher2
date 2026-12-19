@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.game.multiplayer
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -168,7 +169,7 @@ fun MultiplayerDialog(
                                         modifier = commonModifier,
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        LoadingIndicator()
+                                        LoadingBalls()
                                     }
                                 }
                                 is TerracottaState.Waiting -> {
@@ -359,7 +360,7 @@ private fun WaitingUI(
 
         //禁止交互时，提示用户正在加载中
         if (!isInteractive) {
-            LoadingIndicator()
+            LoadingBalls()
         }
     }
 
@@ -674,7 +675,7 @@ private fun CommonProgressLayout(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) c1@{
             Text(text = progress)
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LoadingBalls(modifier = Modifier.fillMaxWidth())
             text?.invoke(this@c1)
         }
         //退出按钮

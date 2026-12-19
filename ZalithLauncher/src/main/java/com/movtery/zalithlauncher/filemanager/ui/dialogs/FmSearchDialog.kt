@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.filemanager.ui.dialogs
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -124,7 +125,7 @@ fun FmSearchTaskDialog(
         title = stringResource(R.string.generic_search),
         text = {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                LoadingBalls(modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(

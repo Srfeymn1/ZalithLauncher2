@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.code_editor
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.graphics.Typeface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -133,7 +134,7 @@ fun SoraEditor(
         ) {
             when (state) {
                 is EditorState.Loading -> {
-                    LoadingIndicator()
+                    LoadingBalls()
                 }
 
                 is EditorState.Success -> {

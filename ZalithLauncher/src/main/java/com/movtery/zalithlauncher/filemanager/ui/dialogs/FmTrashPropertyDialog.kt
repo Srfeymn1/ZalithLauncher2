@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.filemanager.ui.dialogs
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -85,7 +86,7 @@ fun FmTrashPropertyDialog(
                         dirStats?.dirCount?.toString() ?: if (scanning) stringResource(R.string.fm_calculating) else "-"
                     )
                     if (scanning) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        LoadingBalls(modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
                 } else {
                     PropertyRow(R.string.fm_property_size, sizeText)

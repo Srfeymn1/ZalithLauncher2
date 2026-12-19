@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.control.gamepad
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.animation.AnimatedVisibility
@@ -385,7 +386,7 @@ fun GamepadRemapperDialog(
                     ) {
                         Text(text = text)
                         if (isSaving) {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            LoadingBalls(modifier = Modifier.fillMaxWidth())
                         }
                     }
                 },
