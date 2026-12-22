@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -528,9 +529,7 @@ private fun InstallingTaskItem(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.weight(1f)
-                        )
+                        LoadingBalls(modifier = Modifier.weight(1f))
                         RateBytesPerSecText()
                     }
                 } else {

@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.search
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -304,10 +305,7 @@ private fun ContentResult(
                 )
             }
             is SearchIdOperation.Loading -> {
-                LinearWavyProgressIndicator(
-                    modifier = Modifier.width(168.dp),
-                    wavelength = 32.dp
-                )
+                LoadingBalls(modifier = Modifier.width(168.dp))
             }
             is SearchIdOperation.Result -> {
                 ResultLayout(

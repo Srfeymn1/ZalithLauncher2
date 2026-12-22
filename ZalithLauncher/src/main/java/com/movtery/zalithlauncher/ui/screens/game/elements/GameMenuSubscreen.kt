@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.game.elements
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -67,6 +70,23 @@ import com.movtery.zalithlauncher.setting.enums.MouseControlMode
 import com.movtery.zalithlauncher.setting.enums.MouseTouchBlockMode
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
 import com.movtery.zalithlauncher.setting.unit.floatRange
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import com.movtery.zalithlauncher.ui.components.MusicStrip
+import com.movtery.zalithlauncher.ui.screens.game.hud.HudElement
+import com.movtery.zalithlauncher.ui.screens.game.hud.HudSettings
+import com.movtery.zalithlauncher.ui.theme.BlackGlowTheme
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
@@ -105,7 +125,7 @@ private val controlTabs = listOf(
 )
 
 @Composable
-fun GameMenuSubscreen(
+fun LegacyGameMenuSubscreen(
     state: MenuState,
     controlMenuTabIndex: Int,
     onControlMenuTabChange: (Int) -> Unit,
@@ -1175,5 +1195,598 @@ private fun ControlGyroscope(
                 enabled = isGyroscopeAvailable && ControlSettings.gyroscopeControl.state
             )
         }
+    }
+}
+
+/**
+ * Oyun içi launcher menüsü: ekranı kenarlardan boşluk bırakarak kaplar, yarı saydamdır.
+ * Üstteki küçük dikdörtgen sekmelerden her ayar grubu ayrı menüde açılır.
+ * (Eski ikili panel düzeni [LegacyGameMenuSubscreen] olarak korunmuştur.)
+ */
+@Composable
+fun GameMenuSubscreen(
+    state: MenuState,
+    controlMenuTabIndex: Int,
+    onControlMenuTabChange: (Int) -> Unit,
+    gamepadViewModel: GamepadViewModel,
+    closeScreen: () -> Unit,
+    onForceClose: () -> Unit,
+    onSwitchLog: () -> Unit,
+    onOpenNoteWeaver: () -> Unit,
+    enableTerracotta: Boolean,
+    onOpenTerracottaMenu: () -> Unit,
+    onRefreshWindowSize: () -> Unit,
+    onInputMethod: () -> Unit,
+    onSendKeycode: () -> Unit,
+    onReplacementControl: () -> Unit,
+    onEditLayout: () -> Unit,
+    onShowToast: (AndroidStringText, Int) -> Unit,
+    onHudEdit: (HudElement) -> Unit,
+) {
+    val visible = state == MenuState.SHOW
+    var tab by rememberSaveable { mutableStateOf(0) }
+    val shape = RoundedCornerShape(21.dp)
+    val tabTitles = listOf(
+        R.string.game_menu_tab_game,
+        R.string.game_menu_tab_display,
+        R.string.game_menu_tab_controls,
+        R.string.game_menu_tab_hud,
+        R.string.game_menu_tab_music
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            //Kenar boşluğuna dokununca menü kapanır
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(all = 14.dp)
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = closeScreen
+                    )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(shape)
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .border(1.dp, BlackGlowTheme.EdgeColor, shape)
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                            onClick = {}
+                        )
+                ) {
+                    //Üstteki küçük dikdörtgen menü sekmeleri
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        tabTitles.forEachIndexed { index, titleRes ->
+                            MenuTabChip(
+                                text = stringResource(titleRes),
+                                selected = tab == index,
+                                onClick = { tab = index }
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = closeScreen),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                modifier = Modifier.size(20.dp),
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = stringResource(R.string.generic_close),
+                                tint = Color.White
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        when (tab) {
+                            0 -> GameGeneralContent(
+                                modifier = Modifier.fillMaxSize(),
+                                onForceClose = onForceClose,
+                                onSwitchLog = onSwitchLog,
+                                onOpenNoteWeaver = onOpenNoteWeaver,
+                                enableTerracotta = enableTerracotta,
+                                onOpenTerracottaMenu = onOpenTerracottaMenu,
+                                onShowToast = onShowToast
+                            )
+                            1 -> GameDisplayContent(
+                                modifier = Modifier.fillMaxSize(),
+                                onRefreshWindowSize = onRefreshWindowSize
+                            )
+                            2 -> GameControlContent(
+                                modifier = Modifier.fillMaxSize(),
+                                controlMenuTabIndex = controlMenuTabIndex,
+                                onControlMenuTabChange = onControlMenuTabChange,
+                                gamepadViewModel = gamepadViewModel,
+                                closeScreen = closeScreen,
+                                onInputMethod = onInputMethod,
+                                onSendKeycode = onSendKeycode,
+                                onReplacementControl = onReplacementControl,
+                                onEditLayout = onEditLayout
+                            )
+                            3 -> GameHudContent(
+                                modifier = Modifier.fillMaxSize(),
+                                onHudEdit = onHudEdit
+                            )
+                            4 -> GameMusicContent(modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Menü sekmesi: küçük, ince kenarlıklı dikdörtgen */
+@Composable
+private fun MenuTabChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+            .border(1.dp, BlackGlowTheme.EdgeColor, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            maxLines = 1
+        )
+    }
+}
+
+/** Oyun menüsü: genel işlemler (zorla kapat, günlük, çok oyunculu, menü topu) */
+@Composable
+private fun GameGeneralContent(
+    onForceClose: () -> Unit,
+    onSwitchLog: () -> Unit,
+    onOpenNoteWeaver: () -> Unit,
+    enableTerracotta: Boolean,
+    onOpenTerracottaMenu: () -> Unit,
+    onShowToast: (AndroidStringText, Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val color = Color.White.copy(alpha = 0.08f)
+    val contentColor = Color.White
+    val listState = rememberLazyListState()
+    LazyColumn(
+        modifier = modifier.lazyScrollWithBar(listState),
+        state = listState,
+        contentPadding = PaddingValues(all = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        //强制关闭
+        item {
+            MenuTextButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.game_button_force_close),
+                onClick = onForceClose,
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+        //日志输出
+        item {
+            MenuTextButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.game_menu_option_switch_log),
+                onClick = onSwitchLog,
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        //如果开启多人联机，则展示这个按钮
+        if (enableTerracotta) {
+            //打开联机菜单
+            item {
+                MenuTextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.terracotta_menu),
+                    onClick = onOpenTerracottaMenu,
+                    color = color,
+                    contentColor = contentColor,
+                )
+            }
+        }
+
+        //NoteWeaver 播放器
+        item {
+            MenuTextButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = "NoteWeaver",
+                onClick = onOpenNoteWeaver,
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        //开启菜单悬浮窗
+        item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.game_menu_option_show_menu),
+                switch = GameUiSettings.showMenuBall.state,
+                onSwitch = { value ->
+                    GameUiSettings.showMenuBall.save(value)
+                    if (!value) {
+                        onShowToast(
+                            androidText(R.string.game_menu_option_show_menu_hided),
+                            Toast.LENGTH_LONG
+                        )
+                    }
+                },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+        //菜单悬浮窗不透明度
+        item {
+            MenuSliderLayout(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(R.string.game_menu_option_menu_ball_opacity),
+                value = GameUiSettings.menuBallOpacity.state,
+                valueRange = GameUiSettings.menuBallOpacity.floatRange,
+                onValueChange = { value ->
+                    GameUiSettings.menuBallOpacity.updateState(value)
+                },
+                onValueChangeFinished = { value ->
+                    GameUiSettings.menuBallOpacity.save(value)
+                },
+                suffix = "%",
+                color = color,
+                contentColor = contentColor,
+                enabled = GameUiSettings.showMenuBall.state
+            )
+        }
+    }
+}
+
+/** Görüntü menüsü: yenileme hızı, çözünürlük kuralı ve çözünürlük ayarları */
+@Composable
+private fun GameDisplayContent(
+    onRefreshWindowSize: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val color = Color.White.copy(alpha = 0.08f)
+    val contentColor = Color.White
+    val listState = rememberLazyListState()
+    LazyColumn(
+        modifier = modifier.lazyScrollWithBar(listState),
+        state = listState,
+        contentPadding = PaddingValues(all = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        //请求最高刷新率
+        item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.settings_renderer_max_refresh_rate_title),
+                switch = RendererSettings.requestMaxRefreshRate.state,
+                onSwitch = { RendererSettings.requestMaxRefreshRate.save(it) },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        // 分辨率规则与游戏窗口分辨率
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // 分辨率规则
+                MenuListLayout(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = stringResource(R.string.settings_renderer_resolution_rule_title),
+                    items = ResolutionRule.entries,
+                    currentItem = RendererSettings.resolutionRule.state,
+                    onItemChange = { rule ->
+                        RendererSettings.resolutionRule.save(rule)
+                        // 自定义分辨率尚未初始化时，以屏幕真实宽高填充
+                        if (rule == ResolutionRule.CUSTOM) {
+                            ensureCustomResolutionInitialized(context)
+                        }
+                        onRefreshWindowSize()
+                    },
+                    getItemText = { stringResource(it.nameRes) },
+                    color = color,
+                    contentColor = contentColor,
+                )
+
+                // 百分比分辨率
+                AnimatedVisibility(
+                    visible = RendererSettings.resolutionRule.state == ResolutionRule.PERCENTAGE,
+                    enter = fadeIn(animationSpec = getAnimateTween()) +
+                            expandVertically(animationSpec = getAnimateTween()),
+                    exit = fadeOut(animationSpec = getAnimateTween()) +
+                            shrinkVertically(animationSpec = getAnimateTween())
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                    ) {
+                        MenuSliderLayout(
+                            modifier = Modifier.fillMaxWidth(),
+                            title = stringResource(R.string.settings_renderer_resolution_scale_title),
+                            value = RendererSettings.resolutionRatio.state,
+                            valueRange = RendererSettings.resolutionRatio.floatRange,
+                            onValueChange = { value ->
+                                RendererSettings.resolutionRatio.updateState(value)
+                            },
+                            onValueChangeFinished = { value ->
+                                RendererSettings.resolutionRatio.save(value)
+                                onRefreshWindowSize()
+                            },
+                            suffix = "%",
+                            color = color,
+                            contentColor = contentColor,
+                        )
+                    }
+                }
+
+                // 自定义分辨率
+                AnimatedVisibility(
+                    visible = RendererSettings.resolutionRule.state == ResolutionRule.CUSTOM,
+                    enter = fadeIn(animationSpec = getAnimateTween()) +
+                            expandVertically(animationSpec = getAnimateTween()),
+                    exit = fadeOut(animationSpec = getAnimateTween()) +
+                            shrinkVertically(animationSpec = getAnimateTween())
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                    ) {
+                        CustomResolutionContent(onValueCommitted = onRefreshWindowSize)
+                    }
+                }
+            }
+        }
+
+    }
+}
+
+/** Kontrol menüsü: tüm kontrol ayarları (genel bakış, fare, gamepad, hareket, jiroskop) */
+@Composable
+private fun GameControlContent(
+    controlMenuTabIndex: Int,
+    onControlMenuTabChange: (Int) -> Unit,
+    gamepadViewModel: GamepadViewModel,
+    closeScreen: () -> Unit,
+    onInputMethod: () -> Unit,
+    onSendKeycode: () -> Unit,
+    onReplacementControl: () -> Unit,
+    onEditLayout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pagerState = rememberPagerState(pageCount = { controlTabs.size })
+
+    LaunchedEffect(controlMenuTabIndex) {
+        pagerState.animateScrollToPage(controlMenuTabIndex)
+    }
+
+    Column(modifier = modifier) {
+        SecondaryScrollableTabRow(
+            selectedTabIndex = controlMenuTabIndex,
+            edgePadding = 0.dp,
+            minTabWidth = 58.dp,
+            containerColor = Color.Transparent,
+        ) {
+            controlTabs.forEachIndexed { index, iconTab ->
+                Tab(
+                    selected = index == controlMenuTabIndex,
+                    onClick = { onControlMenuTabChange(index) },
+                    icon = {
+                        Icon(
+                            modifier = Modifier.size(iconTab.iconSize),
+                            painter = painterResource(iconTab.iconRes),
+                            contentDescription = null
+                        )
+                    }
+                )
+            }
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            userScrollEnabled = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+        ) { page ->
+            when (page) {
+                0 -> {
+                    ControlOverview(
+                        modifier = Modifier.fillMaxSize(),
+                        closeScreen = closeScreen,
+                        onInputMethod = onInputMethod,
+                        onSendKeycode = onSendKeycode,
+                        onReplacementControl = onReplacementControl,
+                        onEditLayout = onEditLayout
+                    )
+                }
+                1 -> ControlMouse(modifier = Modifier.fillMaxSize())
+                2 -> ControlGamepad(
+                    modifier = Modifier.fillMaxSize(),
+                    gamepadViewModel = gamepadViewModel
+                )
+                3 -> ControlGesture(modifier = Modifier.fillMaxSize())
+                4 -> ControlGyroscope(modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+}
+
+/** HUD menüsü: basılan tuşlar, FPS, karakter ve RAM göstergeleri (başlık + açıklama + aç/kapa + konum düzenleme) */
+@Composable
+private fun GameHudContent(
+    onHudEdit: (HudElement) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { HudSettings.init(context) }
+    val listState = rememberLazyListState()
+    LazyColumn(
+        modifier = modifier.lazyScrollWithBar(listState),
+        state = listState,
+        contentPadding = PaddingValues(all = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            HudRow(
+                title = stringResource(R.string.hud_show_keys),
+                description = stringResource(R.string.hud_desc_keys),
+                element = HudElement.KEYS,
+                onEdit = onHudEdit
+            )
+        }
+        item {
+            HudRow(
+                title = stringResource(R.string.hud_show_fps),
+                description = stringResource(R.string.hud_desc_fps),
+                element = HudElement.FPS,
+                onEdit = onHudEdit
+            )
+        }
+        item {
+            HudRow(
+                title = stringResource(R.string.hud_show_character),
+                description = stringResource(R.string.hud_desc_character),
+                element = HudElement.CHARACTER,
+                onEdit = onHudEdit
+            )
+        }
+        item {
+            HudRow(
+                title = stringResource(R.string.hud_show_ram),
+                description = stringResource(R.string.hud_desc_ram),
+                element = HudElement.RAM,
+                onEdit = onHudEdit
+            )
+        }
+    }
+}
+
+/** Tek bir HUD ayarı: solda başlık ve açıklama, sağda açma/kapama anahtarı ve Düzenle tuşu */
+@Composable
+private fun HudRow(
+    title: String,
+    description: String,
+    element: HudElement,
+    onEdit: (HudElement) -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    val enabled = HudSettings.isEnabled(element)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(1.dp, BlackGlowTheme.EdgeColor, shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.65f)
+            )
+        }
+
+        Switch(
+            checked = enabled,
+            onCheckedChange = { HudSettings.setEnabled(element, it) },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.Black,
+                checkedTrackColor = Color.White,
+                checkedBorderColor = Color.White,
+                uncheckedThumbColor = Color.White.copy(alpha = 0.9f),
+                uncheckedTrackColor = Color.White.copy(alpha = 0.18f),
+                uncheckedBorderColor = Color.White.copy(alpha = 0.6f)
+            )
+        )
+
+        val editShape = RoundedCornerShape(8.dp)
+        Box(
+            modifier = Modifier
+                .clip(editShape)
+                .border(1.dp, BlackGlowTheme.EdgeColor, editShape)
+                .clickable { onEdit(element) }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(R.string.hud_edit),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Müzik menüsü: kaynak seçimi, klasör seçimi ve oynatma tuşları */
+@Composable
+private fun GameMusicContent(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.TopCenter
+    ) {
+        MusicStrip(modifier = Modifier.padding(top = 16.dp))
     }
 }

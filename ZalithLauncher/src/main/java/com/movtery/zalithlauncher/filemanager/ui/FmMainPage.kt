@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.filemanager.ui
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
@@ -311,7 +312,7 @@ private fun MainContent(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        LoadingBalls()
                     }
                 }
                 else -> {

@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.COPY_LABEL_ACCOUNT_UUID
 import com.movtery.zalithlauncher.game.account.Account
+import com.movtery.zalithlauncher.game.account.isSkinChangeAllowed
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.auth_server.data.AuthServer
 import com.movtery.zalithlauncher.game.account.isAuthServerAccount
@@ -98,6 +99,7 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.OtherAccountRelogi
 import com.movtery.zalithlauncher.ui.screens.content.elements.OtherLoginOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.OtherServerLoginDialog
 import com.movtery.zalithlauncher.ui.screens.content.elements.ServerOperation
+import com.movtery.zalithlauncher.viewmodel.sendToast
 import com.movtery.zalithlauncher.utils.copyText
 import com.movtery.zalithlauncher.viewmodel.AccountManageIntent
 import com.movtery.zalithlauncher.viewmodel.AccountManageViewModel
@@ -138,7 +140,9 @@ enum class FirstLoginMenu {
     /** 打开微软登录菜单 */
     MICROSOFT,
     /** 打开总登录菜单 */
-    NORMAL
+    NORMAL,
+    /** 打开当前账号的皮肤/披风更换窗口（没有账号时打开总登录菜单） */
+    SKIN
 }
 
 /**
@@ -193,6 +197,18 @@ fun AccountManageScreen(
             FirstLoginMenu.NORMAL -> {
                 actions.onIntent(AccountManageIntent.UpdateLoginMenuOp(LoginMenuOperation.Login))
             }
+            FirstLoginMenu.SKIN -> {
+                //Sadece görünüş modu: hesap oluşturma menüsü burada açılmaz
+                val account = AccountsManager.currentAccountFlow.value
+                if (account == null) {
+                    eventViewModel.sendToast(androidText(R.string.account_no_account))
+                    actions.backToMainScreen()
+                } else if (account.isSkinChangeAllowed()) {
+                    actions.onIntent(
+                        AccountManageIntent.UpdateAccountSkinOp(AccountSkinOperation.ChangeSkin(account))
+                    )
+                }
+            }
         }
     }
 
@@ -201,6 +217,7 @@ fun AccountManageScreen(
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
         AccountManageContent(
+            skinOnly = key.loginMenu == FirstLoginMenu.SKIN,
             isVisible = isVisible,
             loginUiState = loginUiState,
             profileUiState = profileUiState,
@@ -215,13 +232,35 @@ fun AccountManageScreen(
  */
 @Composable
 private fun AccountManageContent(
+    skinOnly: Boolean = false,
     isVisible: Boolean,
     loginUiState: AccountManageViewModel.LoginUiState,
     profileUiState: AccountManageViewModel.ProfileUiState,
     operationUiState: AccountManageViewModel.OperationUiState,
     actions: AccountActions,
 ) {
-    Row(
+    if (skinOnly) {
+        //Görünüşler: yalnızca skin/pelerin özelleştirme, hesap listesi ve hesap ekleme yok
+        Box(modifier = Modifier.fillMaxSize()) {
+            ActionsLayout(
+                isVisible = isVisible,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.5f)
+                    .padding(all = 12.dp),
+                currentAccount = profileUiState.currentAccount,
+                actions = actions,
+                skinOnly = true
+            )
+        }
+        AccountSkinOperation(
+            accountSkinOperation = operationUiState.accountSkinOp,
+            skinDialogState = operationUiState.accountSkinDialogState,
+            accountCapes = profileUiState.accountCapeOpMap,
+            actions = actions
+        )
+    } else Row(
         modifier = Modifier.fillMaxSize()
     ) {
         ActionsLayout(
@@ -265,7 +304,8 @@ private fun ActionsLayout(
     isVisible: Boolean,
     modifier: Modifier = Modifier,
     currentAccount: Account?,
-    actions: AccountActions
+    actions: AccountActions,
+    skinOnly: Boolean = false
 ) {
     val ctx = rememberAnimatedContext(isVisible = isVisible)
 
@@ -303,15 +343,32 @@ private fun ActionsLayout(
             yaw = Math.toRadians(35.0).toFloat()
         )
 
-        //添加账号
-        ScalingActionButton(
-            modifier = Modifier
-                .fillMaxWidth(),
-            onClick = {
-                actions.onIntent(AccountManageIntent.UpdateLoginMenuOp(LoginMenuOperation.Login))
+        if (skinOnly) {
+            //Görünüşler modunda: skin/pelerin penceresini yeniden aç
+            ScalingActionButton(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                onClick = {
+                    if (currentAccount != null && currentAccount.isSkinChangeAllowed()) {
+                        actions.onIntent(
+                            AccountManageIntent.UpdateAccountSkinOp(AccountSkinOperation.ChangeSkin(currentAccount))
+                        )
+                    }
+                }
+            ) {
+                MarqueeText(text = stringResource(R.string.account_wardrobe))
             }
-        ) {
-            MarqueeText(text = stringResource(R.string.account_add_new_account))
+        } else {
+            //添加账号
+            ScalingActionButton(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                onClick = {
+                    actions.onIntent(AccountManageIntent.UpdateLoginMenuOp(LoginMenuOperation.Login))
+                }
+            ) {
+                MarqueeText(text = stringResource(R.string.account_add_new_account))
+            }
         }
     }
 }
@@ -696,6 +753,7 @@ private fun AccountsLayout(
                             .padding(vertical = 6.dp),
                         currentAccount = currentAccount,
                         account = account,
+                        showWardrobe = false,
                         onSelected = { AccountsManager.setCurrentAccount(it) },
                         openChangeSkinDialog = {
                             if (!account.isAuthServerAccount()) {

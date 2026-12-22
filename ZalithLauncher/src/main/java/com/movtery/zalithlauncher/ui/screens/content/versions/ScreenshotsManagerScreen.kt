@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
@@ -424,7 +425,7 @@ fun ScreenshotsManagerScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        LoadingIndicator()
+                        LoadingBalls()
                     }
                 } else {
                     val loadingState by contentManager.loadingState.collectAsStateWithLifecycle()
@@ -473,7 +474,7 @@ fun ScreenshotsManagerScreen(
                                         modifier = Modifier.fillMaxSize(),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        LoadingIndicator()
+                                        LoadingBalls()
                                     }
                                 }
                             }

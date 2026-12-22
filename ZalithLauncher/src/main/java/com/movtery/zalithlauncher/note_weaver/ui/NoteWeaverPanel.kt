@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.note_weaver.ui
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -325,7 +326,7 @@ private fun NoteWeaverLibrary(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        LoadingBalls(modifier = Modifier.size(28.dp))
                         Text(
                             text = stringResource(R.string.note_weaver_scanning_songs),
                             style = MaterialTheme.typography.bodyMedium
@@ -391,10 +392,7 @@ private fun NoteWeaverLibrary(
                 enabled = !refreshing
             ) {
                 if (refreshing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
-                    )
+                    LoadingBalls(modifier = Modifier.size(20.dp))
                 } else {
                     Icon(
                         painter = painterResource(R.drawable.ic_refresh),
@@ -441,10 +439,7 @@ private fun SongLibraryItem(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp),
-                    strokeWidth = 2.dp
-                )
+                LoadingBalls(modifier = Modifier.size(22.dp))
             } else {
                 Icon(
                     modifier = Modifier.size(22.dp),

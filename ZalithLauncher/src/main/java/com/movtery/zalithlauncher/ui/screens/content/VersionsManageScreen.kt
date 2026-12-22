@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.os.Environment
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
@@ -476,7 +477,7 @@ private fun VersionsLayout(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                LoadingIndicator()
+                LoadingBalls()
             }
         } else {
             var versionsOperation by remember { mutableStateOf<VersionsOperation>(VersionsOperation.None) }

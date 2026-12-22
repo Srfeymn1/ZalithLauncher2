@@ -683,7 +683,7 @@ fun ProgressDialog(
                     Text(text = it, style = MaterialTheme.typography.labelSmall)
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LoadingBalls(modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }

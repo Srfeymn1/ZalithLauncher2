@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.addon.elements
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,6 +40,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.text.style.TextAlign
+import com.movtery.zalithlauncher.ui.theme.BlackGlowTheme
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -144,16 +153,13 @@ fun ResultListLayout(
                         .padding(all = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    LinearWavyProgressIndicator(
-                        modifier = Modifier.width(168.dp),
-                        wavelength = 32.dp
-                    )
+                    LoadingBalls(modifier = Modifier.width(168.dp))
                 }
             }
             is SearchAddonState.Success -> {
                 val page = searchState.page
 
-                val listState = rememberLazyListState()
+                val listState = rememberLazyGridState()
                 val maxCollapsePx = with(LocalDensity.current) { controllerHeight.toPx() }
 
                 //计算缩放比例，滑动偏移限制在0 ~ maxCollapsePx之间
@@ -377,7 +383,7 @@ private fun PageController(
 @Composable
 private fun ResultList(
     modifier: Modifier = Modifier,
-    state: LazyListState = rememberLazyListState(),
+    state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(),
     classes: PlatformClasses,
     data: List<Pair<PlatformSearchData, AddonProjectInfo?>>,
@@ -386,49 +392,75 @@ private fun ResultList(
     onQuickDownload: ((PlatformSearchData) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    LazyColumn(
+    //Izgara görünümü: her kartta yalnızca logo ve isim vardır (hızlı indirme düğmesi gösterilmez)
+    LazyVerticalGrid(
         modifier = modifier,
         state = state,
-        contentPadding = contentPadding
+        columns = GridCells.Adaptive(minSize = 120.dp),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(data) { (item, mcmod) ->
             val platform = remember(item) { item.platform() }
             val title = remember(item) { item.platformTitle() }
-            val description = remember(item) { item.platformDescription() }
             val iconUrl = remember(item) { item.platformIconUrl() }
-            val authors = remember(item) { item.platformAuthors() }
-            val downloads = remember(item) { item.platformDownloadCount() }
-            val modloaders = remember(item) { item.platformModLoaders() }
-            val categories = remember(item, classes) { item.platformCategories(classes) }
-            val followsCount = remember(item) { item.platformFollows() }
-
             val isInstalled = installedInfo?.invoke(platform, item.platformId()) != null
-//            val isFavorite = FavoriteProjectsRepository.isFavorite(platform, item.platformId())
-
-            ResultProjectLayout(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-                platform = platform,
+            ResultGridItem(
                 title = mcmod.getMcmodTitle(title, context),
-                description = description,
                 iconUrl = iconUrl,
-                authors = authors,
-                downloads = downloads,
-                modloaders = modloaders,
-                categories = categories?.sortedWith { o1, o2 -> o1.index() - o2.index() },
-                followsCount = followsCount,
                 isInstalled = isInstalled,
-//                isFavorite = isFavorite,
-//                onFavoriteClick = {
-//                    FavoriteProjectsRepository.toggle(item, classes)
-//                },
-                onQuickDownload = if (onQuickDownload != null) {
-                    { onQuickDownload(item) }
-                } else null,
                 onClick = {
                     swapToDownload(platform, item.platformId(), iconUrl)
                 }
+            )
+        }
+    }
+}
+
+/** Izgara kartı: üstte logo, altta isim */
+@Composable
+private fun ResultGridItem(
+    title: String,
+    iconUrl: String?,
+    isInstalled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = Color.White.copy(alpha = 0.06f),
+        contentColor = Color.White,
+        border = BorderStroke(1.dp, BlackGlowTheme.EdgeColor),
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier.padding(all = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box {
+                AddonIcon(
+                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
+                    size = 64.dp,
+                    iconUrl = iconUrl
+                )
+                if (isInstalled) {
+                    InstalledModBadge(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(all = 2.dp)
+                    )
+                }
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

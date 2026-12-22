@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -684,7 +685,7 @@ fun ModsManagerScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                LoadingIndicator()
+                                LoadingBalls()
                             }
                         }
                     }
@@ -1202,12 +1203,9 @@ private fun ModItemLayout(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (mod.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
+                    LoadingBalls(modifier = Modifier
                             .size(18.dp)
-                            .alpha(0.7f),
-                        strokeWidth = 2.dp
-                    )
+                            .alpha(0.7f))
                     Spacer(modifier = Modifier.width(4.dp))
                 } else if (mod.isLoaded) {
                     IconButton(

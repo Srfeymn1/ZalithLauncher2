@@ -758,17 +758,6 @@ fun VersionItemLayout(
                 }
             }
 
-            IconButton(
-                onClick = onSettingsClick,
-                enabled = version.isValid()
-            ) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    painter = painterResource(R.drawable.ic_settings_filled),
-                    contentDescription = stringResource(R.string.versions_manage_settings)
-                )
-            }
-
             Row {
                 var menuExpanded by remember { mutableStateOf(false) }
 

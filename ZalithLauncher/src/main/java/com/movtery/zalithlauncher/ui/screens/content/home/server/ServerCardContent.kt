@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home.server
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -454,9 +455,7 @@ private fun StatusInfoRow(card: ServerCardState?) {
             }
         }
         //初始刷新中：以进度条替代延迟/人数行
-        ServerCardPingStatus.Loading -> LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth()
-        )
+        ServerCardPingStatus.Loading -> LoadingBalls(modifier = Modifier.fillMaxWidth())
         is ServerCardPingStatus.Failed -> StatusPlaceholder(
             text = stringResource(R.string.servers_list_failed_to_connect)
         )
@@ -924,11 +923,9 @@ private fun RefreshDialogItem(
         },
         appendLayout = {
             if (cardId in inFlight) {
-                CircularProgressIndicator(
-                    modifier = Modifier
+                LoadingBalls(modifier = Modifier
                         .padding(end = 12.dp)
-                        .size(24.dp)
-                )
+                        .size(24.dp))
             } else {
                 Icon(
                     modifier = Modifier

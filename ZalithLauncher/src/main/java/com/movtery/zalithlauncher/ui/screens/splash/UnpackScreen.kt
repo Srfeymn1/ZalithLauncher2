@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.splash
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
@@ -246,10 +247,7 @@ private fun TaskItem(
                     )
                 }
                 InstallableItem.State.RUNNING -> {
-                    CircularProgressIndicator(
-                        modifier = iconModifier,
-                        strokeWidth = 2.dp
-                    )
+                    LoadingBalls(modifier = iconModifier)
                 }
                 InstallableItem.State.FINISHED -> {
                     Icon(

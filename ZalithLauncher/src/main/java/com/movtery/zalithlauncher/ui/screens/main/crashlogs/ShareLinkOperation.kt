@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.main.crashlogs
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FilledTonalButton
@@ -83,9 +84,7 @@ fun ShareLinkOperation(
                         Text(
                             text = stringResource(R.string.crash_link_share_uploading, operation.apiRoot)
                         )
-                        LinearWavyProgressIndicator(
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        LoadingBalls(modifier = Modifier.fillMaxWidth())
                     }
                 },
                 confirmButton = {

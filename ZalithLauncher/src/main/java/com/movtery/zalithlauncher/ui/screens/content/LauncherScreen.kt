@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import com.movtery.zalithlauncher.ui.components.LoadingBalls
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -637,11 +638,9 @@ private fun ActionMenuContent(
                         modifier = Modifier.fillMaxWidth(),
                         shape = bottomShape,
                     ) {
-                        LinearProgressIndicator(
-                            modifier = Modifier
+                        LoadingBalls(modifier = Modifier
                                 .padding(horizontal = 16.dp, vertical = 26.dp)
-                                .fillMaxWidth()
-                        )
+                                .fillMaxWidth())
                     }
                 } else {
                     // 版本图标
