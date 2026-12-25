@@ -447,7 +447,7 @@
                  is EditorState.Success -> {
 --- /dev/null
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/AuroraBackground.kt
-@@ -0,0 +1,84 @@
+@@ -0,0 +1,90 @@
 +package com.movtery.zalithlauncher.ui.components
 +
 +import androidx.compose.animation.core.LinearEasing
@@ -480,6 +480,9 @@
 +    val radiusFraction: Float,
 +)
 +
++/** Renklerin üstündeki siyah örtünün opaklığı (0 = örtü yok, 1 = tam siyah) */
++private const val VeilAlpha = 0.40f
++
 +private val AuroraBlobs = listOf(
 +    AuroraBlob(Color(0xFF3B6CFF), 0.00f, 0.10f, 1, 2, 0.55f), //mavi
 +    AuroraBlob(Color(0xFF9B5CFF), 0.30f, 0.55f, 2, 1, 0.50f), //mor
@@ -506,8 +509,8 @@
 +    )
 +
 +    Canvas(modifier = modifier.fillMaxSize()) {
-+        //Derin koyu zemin
-+        drawRect(color = Color(0xFF05060F))
++        //Siyah olmayan koyu lacivert zemin
++        drawRect(color = Color(0xFF0B0F2A))
 +
 +        val radiusBase = max(size.width, size.height)
 +        AuroraBlobs.forEach { blob ->
@@ -517,11 +520,11 @@
 +                x = size.width * (0.5f + 0.42f * cos(angleX)),
 +                y = size.height * (0.5f + 0.42f * sin(angleY))
 +            )
-+            val radius = radiusBase * blob.radiusFraction
++            val radius = radiusBase * blob.radiusFraction * 1.25f
 +            //Toplamalı karıştırma: renkler üst üste binince birbirine karışır
 +            drawCircle(
 +                brush = Brush.radialGradient(
-+                    colors = listOf(blob.color.copy(alpha = 0.55f), Color.Transparent),
++                    colors = listOf(blob.color.copy(alpha = 0.90f), Color.Transparent),
 +                    center = center,
 +                    radius = radius
 +                ),
@@ -530,6 +533,9 @@
 +                blendMode = BlendMode.Plus
 +            )
 +        }
++
++        //Hafif şeffaf siyah örtü: hareketli renkler bunun altında görünür
++        drawRect(color = Color.Black.copy(alpha = VeilAlpha))
 +    }
 +}
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/BackgroundCard.kt
@@ -1600,44 +1606,48 @@
  }
 --- /dev/null
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/HomeScreen.kt
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,157 @@
 +package com.movtery.zalithlauncher.ui.screens.content
 +
-+import android.graphics.BitmapFactory
 +import androidx.compose.foundation.clickable
 +import androidx.compose.foundation.interaction.MutableInteractionSource
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxHeight
 +import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.width
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.produceState
 +import androidx.compose.runtime.remember
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
-+import androidx.compose.ui.graphics.ImageBitmap
-+import androidx.compose.ui.graphics.asImageBitmap
 +import androidx.compose.ui.res.painterResource
 +import androidx.compose.ui.res.stringResource
 +import androidx.compose.ui.unit.dp
 +import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.movtery.petlib.PetTapReaction
 +import com.movtery.zalithlauncher.R
 +import com.movtery.zalithlauncher.game.account.AccountsManager
++import com.movtery.zalithlauncher.game.account.wardrobe.toArmModel
 +import com.movtery.zalithlauncher.ui.base.BaseScreen
-+import com.movtery.zalithlauncher.ui.components.SideBarEdge
 +import com.movtery.zalithlauncher.ui.components.EdgeSideBar
 +import com.movtery.zalithlauncher.ui.components.GlowIconButton
++import com.movtery.zalithlauncher.ui.components.PetModelView
 +import com.movtery.zalithlauncher.ui.components.PlayButton
-+import com.movtery.zalithlauncher.ui.components.SkinFigure
++import com.movtery.zalithlauncher.ui.components.SideBarEdge
 +import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 +import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.withContext
 +
 +/**
-+ * Yeni ana ekran: ortada Minecraft karakteri, altında kıyafet (skin) ikonu.
++ * Yeni ana ekran: ortada 3D Minecraft karakteri (önden görünür, parmakla döndürülür),
++ * altında kıyafet (skin) ikonu.
 + * - Karaktere dokunmak hesap ekranını açar (hesap yoksa doğrudan giriş menüsü)
++ * - Karakteri yatay sürüklemek onu döndürür
 + * - Kıyafet ikonu skin/pelerin ekranını açar
 + * - Sol kenarda (normalde kapalı çubuk): İndirmeler
 + * - Sağ kenarda (normalde kapalı çubuk): Sürümler, Oyna, Sürüm ayarları
@@ -1658,30 +1668,54 @@
 +        currentKey = backStackViewModel.mainScreen.currentKey
 +    ) { _ ->
 +        Box(modifier = Modifier.fillMaxSize()) {
++            //Seçili hesabın skin ve pelerin verileri (hesap ekranındaki 3D önizlemeyle aynı kaynak)
 +            val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
-+            //Skin dosyası değişince (lastModified) yeniden yüklenir
-+            val skinFile = account?.getSkinFile()
-+            val skin by produceState<ImageBitmap?>(null, account?.uniqueUUID, skinFile?.lastModified()) {
++            val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
++            val armModel = account?.skinModelType?.toArmModel()
++            val skinStamp = account?.getSkinFile()?.lastModified()
++            val capeStamp = account?.getCapeFile()?.lastModified()
++            val skinBytes by produceState<ByteArray?>(
++                null, account, refreshWardrobe, skinStamp, armModel
++            ) {
 +                value = withContext(Dispatchers.IO) {
-+                    skinFile?.takeIf { it.exists() }?.let { file ->
-+                        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-+                    }
++                    account?.getSkinFile()?.takeIf { it.exists() }
++                        ?.inputStream()?.use { it.readBytes() }
++                }
++            }
++            val capeBytes by produceState<ByteArray?>(null, account, refreshWardrobe, capeStamp) {
++                value = withContext(Dispatchers.IO) {
++                    account?.getCapeFile()?.takeIf { it.exists() }
++                        ?.inputStream()?.use { it.readBytes() }
 +                }
 +            }
 +
-+            //Ortada karakter ve altında kıyafet ikonu
++            //Ortada 3D karakter ve altında kıyafet ikonu
 +            Column(
-+                modifier = Modifier.align(Alignment.Center),
++                modifier = Modifier
++                    .align(Alignment.Center)
++                    .fillMaxHeight()
++                    .padding(vertical = 8.dp),
 +                horizontalAlignment = Alignment.CenterHorizontally,
-+                verticalArrangement = Arrangement.spacedBy(10.dp)
++                verticalArrangement = Arrangement.spacedBy(8.dp)
 +            ) {
-+                SkinFigure(
-+                    modifier = Modifier.clickable(
-+                        indication = null,
-+                        interactionSource = remember { MutableInteractionSource() },
-+                        onClick = onOpenAccount
-+                    ),
-+                    skin = skin
++                PetModelView(
++                    modifier = Modifier
++                        .weight(1f)
++                        .width(220.dp)
++                        .clickable(
++                            indication = null,
++                            interactionSource = remember { MutableInteractionSource() },
++                            onClick = onOpenAccount
++                        ),
++                    skin = skinBytes,
++                    cape = capeBytes,
++                    arm = armModel,
++                    //0 = tam önden görünüm; parmakla yatay sürükleyince döner
++                    yaw = 0f,
++                    //Dokunma tepkisi kapalı: dokunuş hesap ekranını açar, sürükleme döndürür
++                    tapReaction = PetTapReaction.None,
++                    dragYaw = true,
++                    gazeEnabled = false
 +                )
 +                GlowIconButton(
 +                    painter = painterResource(R.drawable.ic_checkroom),
@@ -4683,17 +4717,18 @@
  import com.movtery.zalithlauncher.ui.screens.content.LauncherScreen
  import com.movtery.zalithlauncher.ui.screens.content.LicenseScreen
  import com.movtery.zalithlauncher.ui.screens.content.LogViewScreen
-@@ -123,6 +125,9 @@
+@@ -123,6 +125,10 @@
  import com.movtery.zalithlauncher.viewmodel.ModifyVersionViewModel
  import com.movtery.zalithlauncher.viewmodel.ModpackImportViewModel
  import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 +import com.movtery.zalithlauncher.ui.components.AuroraBackground
 +import com.movtery.zalithlauncher.ui.components.GlowBottomBar
++import com.movtery.zalithlauncher.ui.theme.LocalGlassSurfaces
 +import com.movtery.zalithlauncher.ui.screens.content.HomeScreen
  import com.movtery.zalithlauncher.viewmodel.sendKeepScreen
  import com.movtery.zalithlauncher.viewmodel.sendToast
  
-@@ -155,63 +160,56 @@
+@@ -155,63 +161,56 @@
          screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
      }
  
@@ -4778,7 +4813,7 @@
              )
  
              Box(
-@@ -230,19 +228,12 @@
+@@ -230,19 +229,12 @@
                          submitError = submitError
                      )
                  }
@@ -4802,7 +4837,7 @@
      }
  }
  
-@@ -528,30 +519,52 @@
+@@ -528,43 +520,68 @@
              popTransitionSpec = rememberTransitionSpec(),
              entryProvider = entryProvider {
                  entry<NormalNavKey.LauncherMain> {
@@ -4831,12 +4866,6 @@
 +                        onOpenAppearance = {
 +                            screenBackStackModel.mainScreen.navigateTo(
 +                                screenKey = NormalNavKey.AccountManager(FirstLoginMenu.SKIN)
-+                            )
-+                        },
-+                        onVersions = {
-+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
-+                                removes = screenBackStackModel.clearBeforeNavKeys + NestedNavKey.VersionSettings::class,
-+                                screenKey = NormalNavKey.VersionsManager
                              )
                          },
 -                        onQuickPlayServer = { version, address ->
@@ -4844,6 +4873,12 @@
 -                            if (target != null) {
 -                                eventViewModel.sendEvent(
 -                                    EventViewModel.Event.Launch.PlayServer(target, address)
++                        onVersions = {
++                            screenBackStackModel.mainScreen.removeAndNavigateTo(
++                                removes = screenBackStackModel.clearBeforeNavKeys + NestedNavKey.VersionSettings::class,
++                                screenKey = NormalNavKey.VersionsManager
++                            )
++                        },
 +                        onPlay = {
 +                            eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(null))
 +                        },
@@ -4872,6 +4907,31 @@
                          }
                      )
                  }
+                 entry<NestedNavKey.Settings> { key ->
+-                    SettingsScreen(
+-                        key = key,
+-                        backStackViewModel = screenBackStackModel,
+-                        openLicenseScreen = { raw ->
+-                            backStack.navigateTo(NormalNavKey.License(raw))
+-                        },
+-                        eventViewModel = eventViewModel,
+-                        submitError = submitError
+-                    )
++                    //Ayarlar bölümünde kutuların arka planı yarı saydam (cam) olur
++                    CompositionLocalProvider(LocalGlassSurfaces provides true) {
++                        SettingsScreen(
++                            key = key,
++                            backStackViewModel = screenBackStackModel,
++                            openLicenseScreen = { raw ->
++                                backStack.navigateTo(NormalNavKey.License(raw))
++                            },
++                            eventViewModel = eventViewModel,
++                            submitError = submitError
++                        )
++                    }
+                 }
+                 entry<NormalNavKey.License> { key ->
+                     LicenseScreen(
 --- /dev/null
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/ShellTopStrip.kt
 @@ -0,0 +1,212 @@
@@ -5401,6 +5461,75 @@
 +    surfaceContainerHigh = Color(0xFF111111),
 +    surfaceContainerHighest = Color(0xFF181818),
 +)
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Palette.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Palette.kt
+@@ -21,11 +21,28 @@
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.surfaceColorAtElevation
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.compositionLocalOf
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.unit.dp
+ import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
+ import com.movtery.zalithlauncher.ui.components.influencedByBackgroundColor
+ 
++/**
++ * true olduğunda kart ve öğe arka planları yarı saydam "cam" görünümü alır,
++ * arkadaki hareketli arka plan görünür. Şu an yalnızca Ayarlar bölümü sağlar.
++ */
++val LocalGlassSurfaces = compositionLocalOf { false }
++
++/** Cam modunda kart rengi: yarı saydam siyah */
++@Composable
++private fun glassCard(color: Color): Color =
++    if (LocalGlassSurfaces.current) Color.Black.copy(alpha = 0.50f) else color
++
++/** Cam modunda öğe rengi: hafif beyaz buzlu cam */
++@Composable
++private fun glassItem(color: Color): Color =
++    if (LocalGlassSurfaces.current) Color.White.copy(alpha = 0.10f) else color
++
+ /** 应用整体背景的颜色 */
+ @Composable
+ fun backgroundColor(): Color = MaterialTheme.colorScheme.surfaceContainer
+@@ -42,9 +59,11 @@
+ @Composable
+ fun cardColor(
+     influencedByBackground: Boolean = true
+-): Color = influencedByBackgroundColor(
+-    color = MaterialTheme.colorScheme.surfaceBright,
+-    enabled = influencedByBackground
++): Color = glassCard(
++    influencedByBackgroundColor(
++        color = MaterialTheme.colorScheme.surfaceBright,
++        enabled = influencedByBackground
++    )
+ )
+ @Composable
+ fun onCardColor(): Color = MaterialTheme.colorScheme.onSurface
+@@ -65,13 +84,15 @@
+     influencedByBackground: Boolean = true,
+     isDark: Boolean = isLauncherInDarkTheme()
+ ): Color {
+-    return influencedByBackgroundColor(
+-        color = if (isDark) {
+-            MaterialTheme.colorScheme.surfaceVariant
+-        } else {
+-            MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+-        },
+-        enabled = influencedByBackground
++    return glassItem(
++        influencedByBackgroundColor(
++            color = if (isDark) {
++                MaterialTheme.colorScheme.surfaceVariant
++            } else {
++                MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
++            },
++            enabled = influencedByBackground
++        )
+     )
+ }
+ @Composable
 --- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Theme.kt
 +++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Theme.kt
 @@ -617,7 +617,7 @@
