@@ -1231,7 +1231,8 @@ fun GameMenuSubscreen(
         R.string.game_menu_tab_display,
         R.string.game_menu_tab_controls,
         R.string.game_menu_tab_hud,
-        R.string.game_menu_tab_music
+        R.string.game_menu_tab_music,
+        R.string.game_menu_tab_cheat
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -1330,11 +1331,15 @@ fun GameMenuSubscreen(
                                 onHudEdit = onHudEdit
                             )
                             4 -> GameMusicContent(modifier = Modifier.fillMaxSize())
+                            5 -> CheatCatalogContent(modifier = Modifier.fillMaxSize())
                         }
                     }
                 }
             }
         }
+
+        //Hile menüsünün yüzen tuşu (launcher menüsü açıkken gizlenir)
+        CheatOverlay(hidden = visible)
     }
 }
 
